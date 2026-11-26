@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>Braess Paradox YouTube Short v2 (Safe-Zone & Aoede Synced)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #F5F3EE;
+      font-family: "Noto Sans CJK JP", "Noto Sans JP", sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 1080px;
+      height: 1920px;
+    }
+  </style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const W = 1080, H = 1920;
+const FONT = '"Noto Sans CJK JP", "Noto Sans JP", sans-serif';
+
+// Strict YouTube Shorts Safe Zone:
+// Top 15% (y < 288) avoided | Bottom 33% (y > 1286) avoided
+// Left 5% (x < 54) avoided  | Right 18% (x > 885) avoided
+const SX = 64;
+const SW = 816; // 64 + 816 = 880 (< 885)
+const SR = SX + SW;
+
+const COL = {
+  bg: '#F5F3EE',
+  card: '#FFFFFF',
+  cardBorder: '#E5E1D8',
+  ink: '#171C22',
+  muted: '#5E6873',
+  faint: '#8D96A0',
+  roadBg: '#E7E4DC',
+  roadEdge: '#D4CFC4',
+  teal: '#0F766E',
+  tealSoft: '#E6F4F1',
+  blue: '#2563EB',
+  blueSoft: '#E8F0FE',
+  red: '#DC2626',
+  redSoft: '#FDECEC',
+  white: '#FFFFFF',
+};
+
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function easeOut(t) { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); }
+function easeInOut(t) { t = clamp(t, 0, 1); return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2; }
+
+function lerpHex(hex1, hex2, t) {
+  t = clamp(t, 0, 1);
+  const c1 = parseInt(hex1.slice(1), 16);
+  const c2 = parseInt(hex2.slice(1), 16);
+  const r = Math.round(lerp((c1 >> 16) & 255, (c2 >> 16) & 255, t));
+  const g = Math.round(lerp((c1 >> 8) & 255, (c2 >> 8) & 255, t));
+  const b = Math.round(lerp(c1 & 255, c2 & 255, t));
+  return `rgb(${r},${g},${b})`;
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+}
+
+function drawCard(x, y, w, h, r = 24, fill = COL.card, stroke = COL.cardBorder) {
+  ctx.save();
+  ctx.shadowColor = 'rgba(23, 28, 34, 0.05)';
+  ctx.shadowBlur = 18;
+  ctx.shadowOffsetY = 6;
+  roundRect(x, y, w, h, r);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.restore();
+
+  roundRect(x, y, w, h, r);
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+function drawPill(x, y, text, bg, fg, fontSize = 22) {
+  ctx.save();
+  ctx.font = `700 ${fontSize}px ${FONT}`;
+  const tw = ctx.measureText(text).width;
+  const px = 18, py = 8;
+  const w = tw + px * 2, h = fontSize + py * 2;
+  roundRect(x, y, w, h, h / 2);
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.fillStyle = fg;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, x + px, y + h / 2 + 1);
+  ctx.restore();
+  return w;
+}
+
+function drawCar(x, y, angle, color, scale = 1) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = 'rgba(0,0,0,0.14)';
+  roundRect(-15, -8, 30, 18, 6);
+  ctx.fill();
+  ctx.fillStyle = color;
+  roundRect(-16, -10, 32, 20, 6);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.68)';
+  roundRect(2, -6.5, 8, 13, 3);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawRoadEdge(x1, y1, x2, y2, opts = {}) {
+  const {
+    width = 28,
+    color = COL.roadBg,
+    borderColor = COL.roadEdge,
+    dashed = false,
+    alpha = 1,
+    glowColor = null,
+  } = opts;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.lineCap = 'round';
+
+  if (glowColor) {
+    ctx.strokeStyle = glowColor;
+    ctx.lineWidth = width + 14;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = borderColor;
+  ctx.lineWidth = width + 4;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+
+  if (dashed) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([10, 10]);
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.restore();
+}
+
+function drawNode(x, y, label, bg = COL.ink, fg = COL.white, r = 28) {
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.12)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 3;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.restore();
+
+  ctx.strokeStyle = COL.white;
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = fg;
+  ctx.font = `800 ${Math.round(r * 0.72)}px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, x, y + 1);
+}
+
+function drawEdgeLabel(x, y, line1, line2, bg, fg) {
+  ctx.save();
+  ctx.font = `800 21px ${FONT}`;
+  const w1 = ctx.measureText(line1).width;
+  ctx.font = `600 17px ${FONT}`;
+  const w2 = line2 ? ctx.measureText(line2).width : 0;
+  const w = Math.max(w1, w2) + 24;
+  const h = line2 ? 54 : 36;
+  roundRect(x - w / 2, y - h / 2, w, h, 12);
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.strokeStyle = fg;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = fg;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  if (line2) {
+    ctx.font = `800 21px ${FONT}`;
+    ctx.fillText(line1, x, y - 10);
+    ctx.font = `600 17px ${FONT}`;
+    ctx.fillText(line2, x, y + 13);
+  } else {
+    ctx.font = `800 21px ${FONT}`;
+    ctx.fillText(line1, x, y + 1);
+  }
+  ctx.restore();
+}
+
+function drawNetwork(box, t, cfg) {
+  const {
+    shortcutAlpha = 0,
+    jamFactor = 0,
+    compact = false,
+    showBait = false,
+    baitAlpha = 0,
+  } = cfg;
+
+  const cx = box.x + box.w / 2;
+  const cy = box.y + box.h / 2;
+  const dx = box.w * (compact ? 0.38 : 0.39);
+  const dy = box.h * (compact ? 0.34 : 0.33);
+
+  const S = { x: cx - dx, y: cy };
+  const G = { x: cx + dx, y: cy };
+  const A = { x: cx, y: cy - dy };
+  const B = { x: cx, y: cy + dy };
+
+  const narrowCol = lerpHex('#D8EDE9', '#F8C6C6', jamFactor);
+  const narrowBorder = lerpHex(COL.teal, COL.red, jamFactor);
+  const wideCol = '#E7E4DC';
+  const wideBorder = '#B8B2A6';
+  const roadW = compact ? 22 : 30;
+
+  drawRoadEdge(A.x, A.y, G.x, G.y, { width: roadW, color: wideCol, borderColor: wideBorder, dashed: true });
+  drawRoadEdge(S.x, S.y, B.x, B.y, { width: roadW, color: wideCol, borderColor: wideBorder, dashed: true });
+
+  drawRoadEdge(S.x, S.y, A.x, A.y, {
+    width: roadW - 3,
+    color: narrowCol,
+    borderColor: narrowBorder,
+    glowColor: jamFactor > 0.3 ? `rgba(220,38,38,${0.18 * jamFactor})` : null,
+  });
+  drawRoadEdge(B.x, B.y, G.x, G.y, {
+    width: roadW - 3,
+    color: narrowCol,
+    borderColor: narrowBorder,
+    glowColor: jamFactor > 0.3 ? `rgba(220,38,38,${0.18 * jamFactor})` : null,
+  });
+
+  if (shortcutAlpha > 0.01) {
+    drawRoadEdge(A.x, A.y, B.x, B.y, {
+      width: compact ? 18 : 26,
+      color: '#DBEAFE',
+      borderColor: COL.blue,
+      alpha: shortcutAlpha,
+      glowColor: `rgba(37,99,235,${0.2 * shortcutAlpha})`,
+    });
+    ctx.save();
+    ctx.globalAlpha = shortcutAlpha;
+    ctx.fillStyle = COL.blue;
+    const ay = cy + Math.sin(t * 6) * 3;
+    ctx.beginPath();
+    ctx.moveTo(cx, ay + 11);
+    ctx.lineTo(cx - 9, ay - 5);
+    ctx.lineTo(cx + 9, ay - 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  const carScale = compact ? 0.6 : 0.84;
+  function placeCarsOnPolyline(pts, count, speed, color, phaseOffset) {
+    const segs = [];
+    let totalLen = 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const len = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+      segs.push({ p1: pts[i], p2: pts[i + 1], len, angle: Math.atan2(pts[i + 1].y - pts[i].y, pts[i + 1].x - pts[i].x) });
+      totalLen += len;
+    }
+    for (let k = 0; k < count; k++) {
+      const u = ((t * speed + k / count + phaseOffset) % 1 + 1) % 1;
+      let dist = u * totalLen;
+      for (const seg of segs) {
+        if (dist <= seg.len || seg === segs[segs.length - 1]) {
+          const f = clamp(dist / seg.len, 0, 1);
+          drawCar(lerp(seg.p1.x, seg.p2.x, f), lerp(seg.p1.y, seg.p2.y, f), seg.angle, color, carScale);
+          break;
+        }
+        dist -= seg.len;
+      }
+    }
+  }
+
+  const balAlpha = 1 - jamFactor;
+  if (balAlpha > 0.02) {
+    ctx.save();
+    ctx.globalAlpha = balAlpha;
+    const nBal = compact ? 4 : 6;
+    placeCarsOnPolyline([S, A, G], nBal, 0.28, COL.teal, 0.0);
+    placeCarsOnPolyline([S, B, G], nBal, 0.28, COL.teal, 0.12);
+    ctx.restore();
+  }
+
+  if (jamFactor > 0.02) {
+    ctx.save();
+    ctx.globalAlpha = jamFactor;
+    const nJam = compact ? 9 : 13;
+    const carCol = lerpHex(COL.blue, COL.red, clamp((jamFactor - 0.15) / 0.6, 0, 1));
+    placeCarsOnPolyline([S, A, B, G], nJam, lerp(0.30, 0.13, jamFactor), carCol, 0.05);
+    ctx.restore();
+  }
+
+  drawNode(S.x, S.y, '出発', COL.ink, COL.white, compact ? 21 : 29);
+  drawNode(G.x, G.y, '到着', COL.ink, COL.white, compact ? 21 : 29);
+  drawNode(A.x, A.y, 'A', '#334155', COL.white, compact ? 15 : 22);
+  drawNode(B.x, B.y, 'B', '#334155', COL.white, compact ? 15 : 22);
+
+  const narrowMin = Math.round(lerp(15, 30, jamFactor));
+  if (!compact) {
+    const narrowBg = jamFactor > 0.5 ? COL.redSoft : COL.tealSoft;
+    const narrowFg = jamFactor > 0.5 ? COL.red : COL.teal;
+
+    drawEdgeLabel((S.x + A.x) / 2 - 46, (S.y + A.y) / 2 - 48, `狭い道 ${narrowMin}分`, jamFactor > 0.5 ? '殺到で渋滞' : '混雑なし', narrowBg, narrowFg);
+    drawEdgeLabel((A.x + G.x) / 2 + 46, (A.y + G.y) / 2 - 48, '広い道 30分', '時間一定', '#F3F1EC', COL.muted);
+    drawEdgeLabel((S.x + B.x) / 2 - 46, (S.y + B.y) / 2 + 48, '広い道 30分', '時間一定', '#F3F1EC', COL.muted);
+    drawEdgeLabel((B.x + G.x) / 2 + 46, (B.y + G.y) / 2 + 48, `狭い道 ${narrowMin}分`, jamFactor > 0.5 ? '殺到で渋滞' : '混雑なし', narrowBg, narrowFg);
+
+    if (shortcutAlpha > 0.1) {
+      ctx.save();
+      ctx.globalAlpha = shortcutAlpha;
+      drawEdgeLabel(cx + 96, cy, '近道 0分', '追加ルート', COL.blueSoft, COL.blue);
+      ctx.restore();
+    }
+
+    if (showBait && baitAlpha > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = baitAlpha;
+      const bw = 390, bh = 52;
+      roundRect(cx - bw / 2, box.y - 4, bw, bh, 14);
+      ctx.fillStyle = COL.blue;
+      ctx.fill();
+      ctx.fillStyle = COL.white;
+      ctx.font = `800 24px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('一見 15+0+15 = 30分でお得！', cx, box.y - 4 + bh / 2 + 1);
+      ctx.restore();
+    }
+  } else if (shortcutAlpha > 0.5) {
+    drawEdgeLabel(cx + 76, cy, '近道 0分', null, COL.blueSoft, COL.blue);
+  }
+}
+
+function drawTopHeader(tagText) {
+  // Placed below Top 15% (y >= 296) and within x = 64..880
+  ctx.fillStyle = COL.teal;
+  roundRect(SX, 294, 18, 18, 4);
+  ctx.fill();
+
+  ctx.fillStyle = COL.ink;
+  ctx.font = `800 23px ${FONT}`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('AIコーディングラボ', SX + 28, 304);
+
+  ctx.fillStyle = COL.muted;
+  ctx.font = `600 21px ${FONT}`;
+  ctx.textAlign = 'right';
+  ctx.fillText(tagText, SR, 304);
+}
+
+function drawHeadline(line1, line2, accent1 = null, accent2 = null) {
+  ctx.save();
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.font = `900 50px ${FONT}`;
+
+  function drawRichLine(text, y, accentWord, accentColor) {
+    if (!accentWord || !text.includes(accentWord)) {
+      ctx.fillStyle = COL.ink;
+      ctx.fillText(text, SX, y);
+      return;
+    }
+    const parts = text.split(accentWord);
+    let x = SX;
+    ctx.fillStyle = COL.ink;
+    ctx.fillText(parts[0], x, y);
+    x += ctx.measureText(parts[0]).width;
+    ctx.fillStyle = accentColor;
+    ctx.fillText(accentWord, x, y);
+    x += ctx.measureText(accentWord).width;
+    ctx.fillStyle = COL.ink;
+    ctx.fillText(parts[1], x, y);
+  }
+
+  drawRichLine(line1, 338, accent1 ? accent1.word : null, accent1 ? accent1.color : null);
+  if (line2) {
+    drawRichLine(line2, 402, accent2 ? accent2.word : null, accent2 ? accent2.color : null);
+  }
+  ctx.restore();
+}
+
+function drawSubtitleBox(line1, line2, accentColor = COL.teal) {
+  // Placed above Bottom 33% (ends at y = 1234 < 1286)
+  const y = 1104, h = 130;
+  drawCard(SX, y, SW, h, 20, COL.card, COL.cardBorder);
+
+  roundRect(SX + 18, y + 22, 7, h - 44, 3.5);
+  ctx.fillStyle = accentColor;
+  ctx.fill();
+
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = COL.ink;
+  ctx.font = `800 28px ${FONT}`;
+  if (line2) {
+    ctx.fillText(line1, SX + 42, y + 45);
+    ctx.fillStyle = COL.muted;
+    ctx.font = `700 25px ${FONT}`;
+    ctx.fillText(line2, SX + 42, y + 89);
+  } else {
+    ctx.fillText(line1, SX + 42, y + h / 2);
+  }
+}
+
+function drawCitationFooter() {
+  ctx.fillStyle = COL.faint;
+  ctx.font = `600 18px ${FONT}`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('条件付き数理モデル（模式図）｜出典：Braess (1968) / Youn et al., PRL (2008)', SX, 1258);
+}
+
+function drawComparisonBars(x, y, w, beforeMin, afterMin, animProgress = 1) {
+  const p = easeOut(animProgress);
+  const barMaxW = w - 280;
+  const wBefore = (beforeMin / 65) * barMaxW * p;
+  const wAfter = (afterMin / 65) * barMaxW * p;
+
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+
+  ctx.fillStyle = COL.muted;
+  ctx.font = `700 23px ${FONT}`;
+  ctx.fillText('近道なし', x, y + 18);
+  roundRect(x + 118, y + 4, Math.max(wBefore, 8), 28, 8);
+  ctx.fillStyle = COL.teal;
+  ctx.fill();
+  ctx.fillStyle = COL.teal;
+  ctx.font = `900 25px ${FONT}`;
+  ctx.fillText(`${Math.round(beforeMin)}分`, x + 132 + wBefore, y + 19);
+
+  ctx.fillStyle = COL.ink;
+  ctx.font = `800 23px ${FONT}`;
+  ctx.fillText('近道あり', x, y + 62);
+  roundRect(x + 118, y + 48, Math.max(wAfter, 8), 28, 8);
+  ctx.fillStyle = COL.red;
+  ctx.fill();
+  ctx.fillStyle = COL.red;
+  ctx.font = `900 25px ${FONT}`;
+  ctx.fillText(`${Math.round(afterMin)}分 (+15分)`, x + 132 + wAfter, y + 63);
+}
+
+function drawTimelineBar(t, total = 39.4) {
+  ctx.fillStyle = 'rgba(23,28,34,0.08)';
+  ctx.fillRect(0, 0, W, 8);
+  ctx.fillStyle = COL.teal;
+  ctx.fillRect(0, 0, W * clamp(t / total, 0, 1), 8);
+}
+
+function renderFrame(t) {
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = COL.bg;
+  ctx.fillRect(0, 0, W, H);
+
+  drawTimelineBar(t, 39.4);
+  drawTopHeader('モデル検証｜交通の数理');
+
+  // ========================================================
+  // SCENE 1: 0.00 - 4.95s  HOOK
+  // ========================================================
+  if (t < 4.95) {
+    drawHeadline(
+      '道路を1本増やすと、',
+      'なぜ渋滞が悪化する？',
+      { word: '増やす', color: COL.blue },
+      { word: '悪化する', color: COL.red }
+    );
+
+    // Before Card
+    drawCard(SX, 476, SW, 286, 22);
+    drawPill(SX + 22, 496, 'Before｜近道なし', COL.tealSoft, COL.teal, 20);
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = COL.teal;
+    ctx.font = `900 34px ${FONT}`;
+    ctx.fillText('この条件では 全員45分', SR - 24, 514);
+    drawNetwork({ x: SX + 20, y: 538, w: SW - 40, h: 210 }, t, {
+      shortcutAlpha: 0,
+      jamFactor: 0,
+      compact: true,
+    });
+
+    // After Card
+    drawCard(SX, 782, SW, 298, 22, COL.card, '#F3C5C5');
+    drawPill(SX + 22, 802, 'After｜0分の近道を追加', COL.redSoft, COL.red, 20);
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = COL.red;
+    ctx.font = `900 34px ${FONT}`;
+    ctx.fillText('全員 60分 (+15分)', SR - 24, 820);
+    drawNetwork({ x: SX + 20, y: 844, w: SW - 40, h: 222 }, t, {
+      shortcutAlpha: 1,
+      jamFactor: 1,
+      compact: true,
+    });
+
+    drawSubtitleBox(
+      '道を1本増やしたのに、全員15分も遅くなる。',
+      '条件付きモデルで動きを見てみます。',
+      COL.red
+    );
+  }
+  // ========================================================
+  // SCENE 2: 4.95 - 16.35s  BEFORE (45m)
+  // ========================================================
+  else if (t < 16.35) {
+    drawHeadline(
+      'まずは、近道なしの',
+      '2つのルートで比較。',
+      { word: '近道なし', color: COL.teal }
+    );
+
+    drawCard(SX, 476, SW, 470, 24);
+    drawPill(SX + 24, 500, 'ステップ1｜元の道路', COL.tealSoft, COL.teal, 20);
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = COL.teal;
+    ctx.font = `900 34px ${FONT}`;
+    ctx.fillText('全員 45分', SR - 26, 518);
+
+    drawNetwork({ x: SX + 24, y: 550, w: SW - 48, h: 380 }, t, {
+      shortcutAlpha: 0,
+      jamFactor: 0,
+      compact: false,
+    });
+
+    drawCard(SX, 962, SW, 122, 20);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = COL.teal;
+    ctx.font = `800 24px ${FONT}`;
+    ctx.fillText('上ルート：50%（狭い15分 ＋ 広い30分 ＝ 45分）', SX + 26, 1002);
+    ctx.fillText('下ルート：50%（広い30分 ＋ 狭い15分 ＝ 45分）', SX + 26, 1046);
+
+    drawSubtitleBox(
+      '狭い道は車が増えると遅く、広い道は時間一定。',
+      '半分ずつ分かれれば全員45分で着きます。',
+      COL.teal
+    );
+  }
+  // ========================================================
+  // SCENE 3: 16.35 - 26.00s  SHORTCUT ADDED -> RUSH!
+  // ========================================================
+  else if (t < 26.0) {
+    const localT = t - 16.35;
+    const shortcutAlpha = easeOut(localT / 0.9);
+    const baitAlpha = localT < 5.2 ? easeOut((localT - 1.2) / 0.5) : 1 - easeOut((localT - 5.2) / 0.5);
+    const jamFactor = easeInOut((localT - 4.0) / 4.2);
+
+    drawHeadline(
+      '真ん中に、0分の',
+      '近道を1本追加すると？',
+      { word: '0分', color: COL.blue },
+      { word: '近道', color: COL.blue }
+    );
+
+    drawCard(SX, 476, SW, 470, 24, COL.card, '#C7D9FA');
+    drawPill(SX + 24, 500, 'ステップ2｜近道を追加', COL.blueSoft, COL.blue, 20);
+
+    const curMin = Math.round(lerp(45, 58, jamFactor));
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = lerpHex(COL.teal, COL.red, jamFactor);
+    ctx.font = `900 34px ${FONT}`;
+    ctx.fillText(`平均 ${curMin}分`, SR - 26, 518);
+
+    drawNetwork({ x: SX + 24, y: 550, w: SW - 48, h: 380 }, t, {
+      shortcutAlpha,
+      jamFactor,
+      compact: false,
+      showBait: true,
+      baitAlpha: clamp(baitAlpha, 0, 1),
+    });
+
+    drawCard(SX, 962, SW, 122, 20);
+    const pct = Math.round(lerp(0, 95, jamFactor));
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = COL.ink;
+    ctx.font = `800 24px ${FONT}`;
+    ctx.fillText(`近道ルートを選ぶ車の割合：${pct}%`, SX + 26, 998);
+
+    const bx = SX + 26, by = 1028, bw = SW - 52, bh = 30;
+    roundRect(bx, by, bw, bh, 10);
+    ctx.fillStyle = '#EAE6DE';
+    ctx.fill();
+    roundRect(bx, by, Math.max(bw * (pct / 100), 12), bh, 10);
+    ctx.fillStyle = lerpHex(COL.blue, COL.red, jamFactor);
+    ctx.fill();
+
+    drawSubtitleBox(
+      localT < 4.0 ? '15分＋15分で「30分で行けそう」に見えるため…' : '全員が同じ近道ルートに一斉に殺到！',
+      localT < 4.0 ? '誰もが近道を選ぶのが合理的だと判断します。' : '狭い道2本に、さっきの2倍の車が集中します。',
+      COL.blue
+    );
+  }
+  // ========================================================
+  // SCENE 4: 26.00 - 30.70s  RESULT (60m Jam + Bar Chart)
+  // ========================================================
+  else if (t < 30.7) {
+    const localT = t - 26.0;
+    drawHeadline(
+      '狭い道が渋滞し、',
+      'この条件では全員60分に。',
+      { word: '渋滞', color: COL.red },
+      { word: '60分', color: COL.red }
+    );
+
+    drawCard(SX, 476, SW, 420, 24, COL.card, '#F3C5C5');
+    drawPill(SX + 24, 498, '結果｜抜け出せない均衡状態', COL.redSoft, COL.red, 20);
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = COL.red;
+    ctx.font = `900 34px ${FONT}`;
+    ctx.fillText('全員 60分', SR - 26, 516);
+
+    drawNetwork({ x: SX + 24, y: 540, w: SW - 48, h: 342 }, t, {
+      shortcutAlpha: 1,
+      jamFactor: 1,
+      compact: false,
+    });
+
+    drawCard(SX, 912, SW, 172, 20);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = COL.muted;
+    ctx.font = `700 20px ${FONT}`;
+    ctx.fillText('全員の到着時間（モデル比較）', SX + 26, 944);
+    drawComparisonBars(SX + 26, 972, SW - 52, 45, 60, clamp(localT / 0.9, 0, 1));
+
+    drawSubtitleBox(
+      '狭い道2本が30分ずつに詰まり、合計60分に悪化。',
+      '1台だけ元の道に戻っても60分のまま戻れません。',
+      COL.red
+    );
+  }
+  // ========================================================
+  // SCENE 5: 30.70 - 39.40s  TAKEAWAY & REAL WORLD
+  // ========================================================
+  else {
+    const localT = t - 30.7;
+    drawHeadline(
+      '道は、減らした方が',
+      '速くなることがある。',
+      { word: '減らした方', color: COL.teal }
+    );
+
+    drawCard(SX, 476, SW, 242, 24);
+    drawPill(SX + 24, 498, 'ブラエスのパラドックス', COL.tealSoft, COL.teal, 20);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = COL.ink;
+    ctx.font = `800 27px ${FONT}`;
+    ctx.fillText('全員が最短を選ぶほど、全体は遅くなる', SX + 24, 560);
+    drawComparisonBars(SX + 24, 600, SW - 48, 45, 60, 1);
+
+    const cardAlpha = easeOut(localT / 0.6);
+    ctx.save();
+    ctx.globalAlpha = cardAlpha;
+    drawCard(SX, 734, SW, 350, 24);
+    drawPill(SX + 24, 756, '実際の都市でも確認された例', COL.blueSoft, COL.blue, 20);
+
+    roundRect(SX + 24, 810, SW - 48, 120, 16);
+    ctx.fillStyle = '#F8F7F4';
+    ctx.fill();
+    ctx.fillStyle = COL.ink;
+    ctx.font = `900 26px ${FONT}`;
+    ctx.textAlign = 'left';
+    ctx.fillText('🇰🇷 ソウル｜清渓川（チョンゲチョン）', SX + 44, 846);
+    ctx.fillStyle = COL.muted;
+    ctx.font = `700 22px ${FONT}`;
+    ctx.fillText('高架道路を撤去し川に戻したのに、周辺の渋滞が改善。', SX + 44, 892);
+
+    roundRect(SX + 24, 944, SW - 48, 120, 16);
+    ctx.fillStyle = '#F8F7F4';
+    ctx.fill();
+    ctx.fillStyle = COL.ink;
+    ctx.font = `900 26px ${FONT}`;
+    ctx.fillText('🇺🇸 ニューヨーク｜42丁目・ブロードウェイ', SX + 44, 980);
+    ctx.fillStyle = COL.muted;
+    ctx.font = `700 22px ${FONT}`;
+    ctx.fillText('道路を閉鎖して歩行者空間にしたところ、流れが改善。', SX + 44, 1026);
+    ctx.restore();
+
+    drawSubtitleBox(
+      '直感に反するけれど、数理モデルで証明された現象。',
+      'あなたの街にも「ない方が速い道」があるかも？',
+      COL.teal
+    );
+  }
+
+  drawCitationFooter();
+}
+
+window.renderFrame = renderFrame;
+renderFrame(0.0);
+</script>
+</body>
+</html>

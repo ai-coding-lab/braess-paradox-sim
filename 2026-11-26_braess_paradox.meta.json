@@ -1,0 +1,14 @@
+{
+  "title": "道路を1本増やすと、なぜ渋滞が悪化する？",
+  "episode_id": "2026-11-26_braess_paradox",
+  "github_repo": "https://github.com/ai-coding-lab/braess-paradox-sim",
+  "rulebook_version": "v1.3",
+  "voice": "Aoede (gemini-2.5-flash-preview-tts, pure voice, silence-trimmed only)",
+  "duration_sec": 39.4,
+  "resolution": "1080x1920",
+  "safe_zone": "top>=15%(288px), bottom>=33%(1286px), right>=18%(885px), left>=5%(54px)",
+  "sources": [
+    "Braess, D. (1968). Über ein Paradoxon aus der Verkehrsplanung.",
+    "Youn, H., Gastner, M. T., & Jeong, H. (2008). Price of Anarchy in Transportation Networks: Efficiency and Optimality Control. Physical Review Letters, 101(12)."
+  ]
+}

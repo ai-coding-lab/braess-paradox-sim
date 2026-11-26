@@ -1,0 +1,10 @@
+*.mp4
+*.wav
+*.png
+preview/
+preview_v2/
+.gemini_key
+.github_pat
+*.pem
+__pycache__/
+.DS_Store
