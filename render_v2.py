@@ -9,16 +9,17 @@ from playwright.sync_api import sync_playwright
 BASE_DIR = "/home/antigravity/youtube_analysis/braess_short"
 HTML_PATH = "file://" + os.path.join(BASE_DIR, "scene.html")
 PREVIEW_DIR = os.path.join(BASE_DIR, "preview_v2")
-VOICE_WAV = os.path.join(BASE_DIR, "aoede_pure.wav")
+VOICE_WAV = os.path.join(BASE_DIR, "aoede_3_8_pure.wav")
 SFX_WAV = os.path.join(BASE_DIR, "sfx_v2.wav")
 MIX_WAV = os.path.join(BASE_DIR, "mix_v2.wav")
 OUT_MP4 = os.path.join(BASE_DIR, "braess_paradox_short_v2_aoede.mp4")
+FINAL_MP4 = os.path.join(BASE_DIR, "20261126_道路を1本増やすと、なぜ渋滞が悪化する？_v2_Aoede.mp4")
 
-DURATION = 39.4
+DURATION = 27.5
 FPS = 30
-TOTAL_FRAMES = int(DURATION * FPS)  # 1182 frames
+TOTAL_FRAMES = int(DURATION * FPS)  # 825 frames
 
-def generate_sfx_wav(path, duration=39.4, sr=44100):
+def generate_sfx_wav(path, duration=27.5, sr=44100):
     n = int(duration * sr)
     buf = [0.0] * n
 
@@ -40,15 +41,15 @@ def generate_sfx_wav(path, duration=39.4, sr=44100):
         for k, f in enumerate(freqs):
             add_tone(start_s + k * 0.055, 0.40, f, f, amp=amp)
 
-    # Synced to pure Aoede scene transitions
+    # Synced to condensed 27.5s Gemini 3.8 Flash pure Aoede scene transitions
     add_chime(0.02, [523.25, 659.25], amp=0.11)          # 0.0s Hook
-    add_tone(4.95, 0.20, 440, 587.33, amp=0.10)          # 4.95s Before
-    add_chime(16.35, [587.33, 783.99, 1046.5], amp=0.11) # 16.35s Shortcut added
-    add_tone(17.65, 0.16, 660, 880, amp=0.08)            # 17.65s Bait badge
-    for k in range(5):
-        add_tone(20.5 + k * 0.85, 0.16, 280 - k * 14, 240 - k * 14, amp=0.07)
-    add_chime(26.00, [349.23, 311.13], amp=0.12)         # 26.00s Jam alert
-    add_chime(30.70, [523.25, 659.25, 783.99], amp=0.11) # 30.70s Takeaway
+    add_tone(3.00, 0.18, 440, 587.33, amp=0.10)          # 3.00s Before
+    add_chime(9.20, [587.33, 783.99, 1046.5], amp=0.11)  # 9.20s Shortcut added
+    add_tone(10.30, 0.15, 660, 880, amp=0.08)            # 10.30s Bait badge
+    for k in range(4):
+        add_tone(11.8 + k * 0.75, 0.14, 280 - k * 14, 240 - k * 14, amp=0.07)
+    add_chime(15.20, [349.23, 311.13], amp=0.12)         # 15.20s Jam alert
+    add_chime(19.50, [523.25, 659.25, 783.99], amp=0.11) # 19.50s Takeaway
 
     with wave.open(path, "w") as wf:
         wf.setnchannels(1)
@@ -62,13 +63,13 @@ def generate_sfx_wav(path, duration=39.4, sr=44100):
 
 def build_mixed_audio():
     generate_sfx_wav(SFX_WAV, DURATION)
-    # Pad voice to 39.4s and mix with gentle SFX (voice dominant, clean broadcast loudness)
+    # Pad voice to 27.5s and mix with gentle SFX (voice dominant, clean broadcast loudness)
     cmd = [
         "ffmpeg", "-y",
         "-i", VOICE_WAV,
         "-i", SFX_WAV,
         "-filter_complex", (
-            "[0:a]apad=whole_dur=39.4,volume=1.35[v];"
+            f"[0:a]apad=whole_dur={DURATION},volume=1.35[v];"
             "[1:a]volume=0.45[s];"
             "[v][s]amix=inputs=2:duration=longest:dropout_transition=0,"
             "alimiter=limit=0.95[out]"
@@ -82,7 +83,7 @@ def build_mixed_audio():
 
 def render_preview():
     os.makedirs(PREVIEW_DIR, exist_ok=True)
-    times = [0.5, 6.5, 15.0, 22.0, 27.5]
+    times = [0.5, 5.0, 11.5, 17.0, 23.0]
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path="/usr/bin/google-chrome", headless=True)
         page = browser.new_page(viewport={"width": 1080, "height": 1920}, device_scale_factor=1)
@@ -111,7 +112,7 @@ def render_full():
         "-c:a", "aac",
         "-b:a", "192k",
         "-metadata", "title=道路を1本増やすと、なぜ渋滞が悪化する？",
-        "-metadata", "comment=episode=2026-11-27_braess_paradox;rulebook=v1.2;voice=Aoede",
+        "-metadata", "comment=episode=2026-11-27_braess_paradox;rulebook=v1.3;voice=Aoede_Gemini_3_8",
         "-movflags", "+faststart",
         "-shortest",
         OUT_MP4,
@@ -127,8 +128,8 @@ def render_full():
             t = f / FPS
             page.evaluate(f"window.renderFrame({t:.4f})")
             proc.stdin.write(page.screenshot(type="png"))
-            if (f + 1) % 160 == 0:
-                print(f"Rendered {f + 1}/{TOTAL_FRAMES} frames...")
+            if (f + 1) % 150 == 0:
+                print(f"Rendered {f + 1}/{TOTAL_FRAMES} frames ({t:.1f}s)...")
         browser.close()
 
     proc.stdin.close()
@@ -137,7 +138,11 @@ def render_full():
     if rc != 0:
         print("FFmpeg error:", err)
         sys.exit(rc)
+
+    # Copy to standardized filename
+    subprocess.run(["cp", "-f", OUT_MP4, FINAL_MP4], check=True)
     print("Successfully rendered:", OUT_MP4, f"({os.path.getsize(OUT_MP4)/1e6:.2f} MB)")
+    print("Copied to:", FINAL_MP4)
 
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--preview":

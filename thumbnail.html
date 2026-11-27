@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1080px;
+    height: 1920px;
+    background: #0E1217;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Hiragino Kaku Gothic ProN", "BIZ UDPGothic", Meiryo, sans-serif;
+    color: #FFFFFF;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Safe zone container: 288px <= y <= 1286px, 54px <= x <= 885px */
+  .safe-container {
+    position: absolute;
+    top: 320px;
+    left: 70px;
+    width: 800px;
+    height: 940px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .badge-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .category-pill {
+    background: rgba(30, 166, 154, 0.2);
+    border: 2px solid #1EA69A;
+    color: #4DE0D2;
+    font-size: 26px;
+    font-weight: 800;
+    padding: 8px 22px;
+    border-radius: 999px;
+    letter-spacing: 0.05em;
+  }
+
+  .main-title {
+    font-size: 64px;
+    font-weight: 900;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    text-shadow: 0 4px 24px rgba(0,0,0,0.7);
+  }
+  .accent-blue { color: #60A5FA; }
+  .accent-red { color: #F87171; }
+
+  .card-compare {
+    background: #171E27;
+    border: 2px solid rgba(255,255,255,0.12);
+    border-radius: 28px;
+    padding: 26px 30px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.5);
+  }
+
+  .compare-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 0;
+  }
+  .compare-row:not(:last-child) {
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .compare-label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 28px;
+    font-weight: 700;
+    color: #CBD5E1;
+  }
+  .status-tag {
+    font-size: 20px;
+    font-weight: 800;
+    padding: 4px 14px;
+    border-radius: 8px;
+  }
+  .tag-before { background: rgba(30, 166, 154, 0.25); color: #4DE0D2; }
+  .tag-after { background: rgba(239, 68, 68, 0.25); color: #FCA5A5; }
+
+  .compare-value {
+    font-size: 44px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+  }
+  .val-before { color: #4DE0D2; }
+  .val-after { color: #EF4444; }
+
+  .punchline {
+    background: linear-gradient(135deg, #1E293B, #0F172A);
+    border: 2px solid #F59E0B;
+    border-radius: 22px;
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .punchline-icon {
+    font-size: 40px;
+  }
+  .punchline-text {
+    font-size: 26px;
+    font-weight: 800;
+    color: #FBBF24;
+    line-height: 1.35;
+  }
+
+  .footer-sub {
+    font-size: 22px;
+    font-weight: 600;
+    color: #94A3B8;
+    text-align: right;
+  }
+</style>
+</head>
+<body>
+
+<div class="safe-container">
+  <div class="badge-row">
+    <div class="category-pill">数理モデルで検証</div>
+  </div>
+
+  <div class="main-title">
+    道を<span class="accent-blue">1本増やした</span>のに<br>
+    なぜ全員<span class="accent-red">大渋滞</span>？
+  </div>
+
+  <div class="card-compare">
+    <div class="compare-row">
+      <div class="compare-label">
+        <span class="status-tag tag-before">近道なし</span>
+        <span>元の道路</span>
+      </div>
+      <div class="compare-value val-before">45分</div>
+    </div>
+    <div class="compare-row">
+      <div class="compare-label">
+        <span class="status-tag tag-after">近道あり</span>
+        <span>0分の道を追加</span>
+      </div>
+      <div class="compare-value val-after">60分 (+15分)</div>
+    </div>
+  </div>
+
+  <div class="punchline">
+    <span class="punchline-icon">⚠️</span>
+    <span class="punchline-text">「全員が最短を選ぶ」と<br>全員が遅くなるパラドックス</span>
+  </div>
+
+  <div class="footer-sub">
+    D. Braess (1968) 交通数理モデル
+  </div>
+</div>
+
+</body>
+</html>

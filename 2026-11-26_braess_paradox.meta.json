@@ -1,14 +1,42 @@
 {
-  "title": "道路を1本増やすと、なぜ渋滞が悪化する？",
-  "episode_id": "2026-11-26_braess_paradox",
-  "github_repo": "https://github.com/ai-coding-lab/braess-paradox-sim",
-  "rulebook_version": "v1.3",
-  "voice": "Aoede (gemini-2.5-flash-preview-tts, pure voice, silence-trimmed only)",
-  "duration_sec": 39.4,
+  "episode_id": "braess-paradox",
+  "title": "道路を1本増やしたのに、なぜ全員が大渋滞するのか？【ブラエスのパラドックス】",
+  "github_repository_url": "https://github.com/ai-coding-lab/braess-paradox-sim",
+  "commit_sha": "COMMIT_SHA_PLACEHOLDER",
+  "rulebook_version": "v1.7",
+  "duration_seconds": 27.5,
+  "youtube_video_id": null,
+  "video_filename": "braess-paradox_v02.mp4",
+  "thumbnail_filename": "braess-paradox_v02_thumb.png",
+  "description": "良かれと思って新しい近道を開通させたら、かえって全員の移動時間が15分も伸びてしまった…！？\n直感に反するこの現象は、数学や交通工学で「ブラエスのパラドックス」として知られる数理モデルで証明されています。\n\n一人ひとりが「一番早いルート」を合理的に選んだ結果、ボトルネックとなる狭い道路に車が集中し、全員が共倒れになってしまう現象です。\nソウルやニューヨークの都市計画でも、道路をあえて閉鎖したことで周辺の渋滞が劇的に改善した実例が報告されています。\n\n※本動画はブラエスの原著論文（1968年）で提示された数理モデル条件（狭い道と広い道の組み合わせ）に基づきシミュレーションを行っています。すべての道路網で発生するわけではありません。\n\n【出典・参考文献】\n・Braess, D. (1968). Über ein Paradoxon aus der Verkehrsplanung.\n・Youn, H., Gastner, M. T., & Jeong, H. (2008). Price of Anarchy in Transportation Networks: Efficiency and Optimality Control. Physical Review Letters.\n\n【使用技術・音声】\n・音声：Google Gemini 3.8 Flash TTS（Aoede / 素音声・完全無加工）\n・アニメーション：HTML5 Canvas / Python (Playwright + FFmpeg)\n・ソースコード：https://github.com/ai-coding-lab/braess-paradox-sim\n\n#数学 #ゲーム理論 #雑学 #科学 #シミュレーション #交通渋滞 #プログラミング #AIコーディングラボ",
+  "thumbnail_frame_seconds": null,
+  "scheduled_publish_at": null,
+  "voice": "Aoede (gemini-3.8-flash-tts, pure voice, silence-trimmed only)",
   "resolution": "1080x1920",
+  "fps": 30,
   "safe_zone": "top>=15%(288px), bottom>=33%(1286px), right>=18%(885px), left>=5%(54px)",
   "sources": [
     "Braess, D. (1968). Über ein Paradoxon aus der Verkehrsplanung.",
     "Youn, H., Gastner, M. T., & Jeong, H. (2008). Price of Anarchy in Transportation Networks: Efficiency and Optimality Control. Physical Review Letters, 101(12)."
-  ]
+  ],
+  "youtube_metadata": {
+    "title_candidates": [
+      "道路を1本増やしたのに、なぜ全員が大渋滞するのか？【ブラエスのパラドックス】 #Shorts",
+      "【全員45分→60分へ悪化】良かれと思って作った近道が最悪の結果を生む理由 #Shorts",
+      "道を「減らした方が」渋滞が消える！？数理モデルで証明された衝撃の法則 #Shorts"
+    ],
+    "pinned_comment": "あなたの普段通っている道路や通勤路にも、「この近道、みんなが使うせいで結局混んでない…？」と感じる場所はありませんか？\nぜひコメント欄で教えてください！👇",
+    "tags": [
+      "ブラエスのパラドックス",
+      "渋滞",
+      "交通工学",
+      "ゲーム理論",
+      "ナッシュ均衡",
+      "数学",
+      "シミュレーション",
+      "雑学",
+      "科学",
+      "AIコーディングラボ"
+    ]
+  }
 }

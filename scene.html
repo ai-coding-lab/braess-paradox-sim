@@ -480,7 +480,7 @@ function drawComparisonBars(x, y, w, beforeMin, afterMin, animProgress = 1) {
   ctx.fillText(`${Math.round(afterMin)}分 (+15分)`, x + 132 + wAfter, y + 63);
 }
 
-function drawTimelineBar(t, total = 39.4) {
+function drawTimelineBar(t, total = 27.5) {
   ctx.fillStyle = 'rgba(23,28,34,0.08)';
   ctx.fillRect(0, 0, W, 8);
   ctx.fillStyle = COL.teal;
@@ -492,13 +492,13 @@ function renderFrame(t) {
   ctx.fillStyle = COL.bg;
   ctx.fillRect(0, 0, W, H);
 
-  drawTimelineBar(t, 39.4);
+  drawTimelineBar(t, 27.5);
   drawTopHeader('モデル検証｜交通の数理');
 
   // ========================================================
-  // SCENE 1: 0.00 - 4.95s  HOOK
+  // SCENE 1: 0.00 - 3.00s  HOOK
   // ========================================================
-  if (t < 4.95) {
+  if (t < 3.00) {
     drawHeadline(
       '道路を1本増やすと、',
       'なぜ渋滞が悪化する？',
@@ -535,15 +535,15 @@ function renderFrame(t) {
     });
 
     drawSubtitleBox(
-      '道を1本増やしたのに、全員15分も遅くなる。',
+      '道を1本増やしたのに、全員15分も遅くなる？',
       '条件付きモデルで動きを見てみます。',
       COL.red
     );
   }
   // ========================================================
-  // SCENE 2: 4.95 - 16.35s  BEFORE (45m)
+  // SCENE 2: 3.00 - 9.20s  BEFORE (45m)
   // ========================================================
-  else if (t < 16.35) {
+  else if (t < 9.20) {
     drawHeadline(
       'まずは、近道なしの',
       '2つのルートで比較。',
@@ -579,13 +579,13 @@ function renderFrame(t) {
     );
   }
   // ========================================================
-  // SCENE 3: 16.35 - 26.00s  SHORTCUT ADDED -> RUSH!
+  // SCENE 3: 9.20 - 15.20s  SHORTCUT ADDED -> RUSH!
   // ========================================================
-  else if (t < 26.0) {
-    const localT = t - 16.35;
-    const shortcutAlpha = easeOut(localT / 0.9);
-    const baitAlpha = localT < 5.2 ? easeOut((localT - 1.2) / 0.5) : 1 - easeOut((localT - 5.2) / 0.5);
-    const jamFactor = easeInOut((localT - 4.0) / 4.2);
+  else if (t < 15.20) {
+    const localT = t - 9.20;
+    const shortcutAlpha = easeOut(localT / 0.6);
+    const baitAlpha = localT < 3.2 ? easeOut((localT - 0.4) / 0.4) : 1 - easeOut((localT - 3.2) / 0.4);
+    const jamFactor = easeInOut((localT - 2.5) / 3.2);
 
     drawHeadline(
       '真ん中に、0分の',
@@ -629,16 +629,16 @@ function renderFrame(t) {
     ctx.fill();
 
     drawSubtitleBox(
-      localT < 4.0 ? '15分＋15分で「30分で行けそう」に見えるため…' : '全員が同じ近道ルートに一斉に殺到！',
-      localT < 4.0 ? '誰もが近道を選ぶのが合理的だと判断します。' : '狭い道2本に、さっきの2倍の車が集中します。',
+      localT < 2.8 ? '15分＋15分で「30分で行けそう」に見えるため…' : '全員が同じ近道ルートに一斉に殺到！',
+      localT < 2.8 ? '誰もが近道を選ぶのが合理的だと判断します。' : '狭い道2本に、さっきの2倍の車が集中します。',
       COL.blue
     );
   }
   // ========================================================
-  // SCENE 4: 26.00 - 30.70s  RESULT (60m Jam + Bar Chart)
+  // SCENE 4: 15.20 - 19.50s  RESULT (60m Jam + Bar Chart)
   // ========================================================
-  else if (t < 30.7) {
-    const localT = t - 26.0;
+  else if (t < 19.50) {
+    const localT = t - 15.20;
     drawHeadline(
       '狭い道が渋滞し、',
       'この条件では全員60分に。',
@@ -666,7 +666,7 @@ function renderFrame(t) {
     ctx.fillStyle = COL.muted;
     ctx.font = `700 20px ${FONT}`;
     ctx.fillText('全員の到着時間（モデル比較）', SX + 26, 944);
-    drawComparisonBars(SX + 26, 972, SW - 52, 45, 60, clamp(localT / 0.9, 0, 1));
+    drawComparisonBars(SX + 26, 972, SW - 52, 45, 60, clamp(localT / 0.8, 0, 1));
 
     drawSubtitleBox(
       '狭い道2本が30分ずつに詰まり、合計60分に悪化。',
@@ -675,10 +675,10 @@ function renderFrame(t) {
     );
   }
   // ========================================================
-  // SCENE 5: 30.70 - 39.40s  TAKEAWAY & REAL WORLD
+  // SCENE 5: 19.50 - 27.50s  TAKEAWAY & REAL WORLD
   // ========================================================
   else {
-    const localT = t - 30.7;
+    const localT = t - 19.50;
     drawHeadline(
       '道は、減らした方が',
       '速くなることがある。',
@@ -694,7 +694,7 @@ function renderFrame(t) {
     ctx.fillText('全員が最短を選ぶほど、全体は遅くなる', SX + 24, 560);
     drawComparisonBars(SX + 24, 600, SW - 48, 45, 60, 1);
 
-    const cardAlpha = easeOut(localT / 0.6);
+    const cardAlpha = easeOut(localT / 0.5);
     ctx.save();
     ctx.globalAlpha = cardAlpha;
     drawCard(SX, 734, SW, 350, 24);
@@ -723,7 +723,7 @@ function renderFrame(t) {
     ctx.restore();
 
     drawSubtitleBox(
-      '直感に反するけれど、数理モデルで証明された現象。',
+      '全員が合理的判断をした結果、全員が損をする。',
       'あなたの街にも「ない方が速い道」があるかも？',
       COL.teal
     );
