@@ -88,20 +88,22 @@ def render_preview():
         browser = p.chromium.launch(executable_path="/usr/bin/google-chrome", headless=True)
         page = browser.new_page(viewport={"width": 1080, "height": 1920}, device_scale_factor=1)
         page.goto(HTML_PATH, wait_until="networkidle")
-        page.evaluate("document.fonts.ready")
+        page.evaluate("window.assetsReady")
         for idx, t in enumerate(times, 1):
             page.evaluate(f"window.renderFrame({t})")
-            out = os.path.join(PREVIEW_DIR, f"v2_frame_{idx}.png")
+            out = os.path.join(PREVIEW_DIR, f"v3_frame_{idx}.png")
             page.screenshot(path=out, type="png")
             print("Saved preview:", out)
         browser.close()
 
 def render_full():
     build_mixed_audio()
+    v3_mp4 = os.path.join(BASE_DIR, "braess-paradox_v03.mp4")
     ffmpeg_cmd = [
         "ffmpeg", "-y",
+        "-loglevel", "error",
         "-f", "image2pipe",
-        "-vcodec", "png",
+        "-vcodec", "mjpeg",
         "-r", str(FPS),
         "-i", "-",
         "-i", MIX_WAV,
@@ -111,38 +113,35 @@ def render_full():
         "-crf", "18",
         "-c:a", "aac",
         "-b:a", "192k",
-        "-metadata", "title=道路を1本増やすと、なぜ渋滞が悪化する？",
-        "-metadata", "comment=episode=2026-11-27_braess_paradox;rulebook=v1.3;voice=Aoede_Gemini_3_8",
+        "-metadata", "title=「道を増やすな！」良かれと思って作った近道で全員大渋滞になる理由【ブラエスのパラドックス】",
+        "-metadata", "comment=episode=braess-paradox;rulebook=v1.8;voice=Aoede_Gemini_3_8;version=v03",
         "-movflags", "+faststart",
         "-shortest",
-        OUT_MP4,
+        v3_mp4,
     ]
-    proc = subprocess.Popen(ffmpeg_cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+    proc = subprocess.Popen(ffmpeg_cmd, stdin=subprocess.PIPE)
 
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path="/usr/bin/google-chrome", headless=True)
         page = browser.new_page(viewport={"width": 1080, "height": 1920}, device_scale_factor=1)
         page.goto(HTML_PATH, wait_until="networkidle")
-        page.evaluate("document.fonts.ready")
+        page.evaluate("window.assetsReady")
         for f in range(TOTAL_FRAMES):
             t = f / FPS
             page.evaluate(f"window.renderFrame({t:.4f})")
-            proc.stdin.write(page.screenshot(type="png"))
+            proc.stdin.write(page.screenshot(type="jpeg", quality=96))
             if (f + 1) % 150 == 0:
-                print(f"Rendered {f + 1}/{TOTAL_FRAMES} frames ({t:.1f}s)...")
+                print(f"Rendered {f + 1}/{TOTAL_FRAMES} frames ({t:.1f}s)...", flush=True)
         browser.close()
 
     proc.stdin.close()
-    err = proc.stderr.read().decode("utf-8", errors="replace")
     rc = proc.wait()
     if rc != 0:
-        print("FFmpeg error:", err)
+        print("FFmpeg exited with code:", rc, flush=True)
         sys.exit(rc)
 
-    # Copy to standardized filename
-    subprocess.run(["cp", "-f", OUT_MP4, FINAL_MP4], check=True)
-    print("Successfully rendered:", OUT_MP4, f"({os.path.getsize(OUT_MP4)/1e6:.2f} MB)")
-    print("Copied to:", FINAL_MP4)
+    subprocess.run(["cp", "-f", v3_mp4, OUT_MP4], check=True)
+    print("Successfully rendered:", v3_mp4, f"({os.path.getsize(v3_mp4)/1e6:.2f} MB)", flush=True)
 
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--preview":
